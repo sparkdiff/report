@@ -1,15 +1,15 @@
 # SparkDiff report
 
-Report a CI result to SparkDiff. The report attaches to the Spark whose
-revision is the tested commit.
+Report a check to SparkDiff: its name and how it ended, or that it is
+coming or running. The check shows on the Spark whose revision is the
+commit the run is on.
 
 ## The workflow
 
 Once revision refs are turned on for the repository, SparkDiff pushes each
 revision of a Spark as a branch named `spark/<change>/<rev>`, so a workflow
-that runs on every branch push runs on it. Paste this, change `my-repo` to
-the repository's name in SparkDiff, and put your test command where
-`go test ./...` is:
+that runs on every branch push runs on it. This one reports the check
+`unit tests`; put your test command where `go test ./...` is:
 
 <!-- spark-report:example:begin -->
 ```yaml
@@ -30,37 +30,73 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Report to SparkDiff
-        uses: sparkdiff/report@v0.1.1
+      - name: Report unit tests to SparkDiff
+        uses: sparkdiff/report@v0.2.0
         with:
           token: ${{ secrets.SPARKDIFF_TOKEN }}
-          repo: my-repo
+          name: unit tests
           status: ${{ needs.test.result == 'success' && 'success' || needs.test.result == 'failure' && 'failure' || 'skipped' }}
           summary: go test ./...
 ```
 <!-- spark-report:example:end -->
 
 The report runs in a job of its own that checks out nothing, so the job
-holding the token never runs your repository's code. A test job that was
+holding the key never runs your repository's code. A test job that was
 cancelled or skipped is reported as `skipped`.
 
-## The token
+## Before a check finishes
+
+A check can say it is coming before it starts, and say it is running. This
+job, at the start of the same workflow, announces two checks and reports
+one of them as running; the report job above then says how it ended:
+
+<!-- spark-report:progress:begin -->
+```yaml
+  started:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: sparkdiff/report@v0.2.0
+        with:
+          token: ${{ secrets.SPARKDIFF_TOKEN }}
+          announce: |
+            unit tests
+            lint
+      - uses: sparkdiff/report@v0.2.0
+        with:
+          token: ${{ secrets.SPARKDIFF_TOKEN }}
+          name: unit tests
+          status: running
+```
+<!-- spark-report:progress:end -->
+
+A running report can carry how far along the check is, as `done` of
+`total` or as `percent`. A check may report running once every ten
+seconds; one sent sooner is not recorded. An announce or a running report
+that SparkDiff did not record never fails the job, an empty secret
+included, unless the step itself is written wrong (an input that is not a
+number, or inputs that do not go together).
+
+## The reporting key
 
 <!-- spark-report:setup:begin -->
-In SparkDiff, open Your account and the tab Your agents, create an agent
-for CI, and copy its token. Store it on GitHub as the repository or
-organization secret `SPARKDIFF_TOKEN`. Make that agent for CI and nothing
-else, and never use an agent that reviews: whatever holds the token can act
-as that agent.
+The workflow reads one secret, `SPARKDIFF_TOKEN`: the repository's
+reporting key. The key is made in the repository's settings in SparkDiff
+and shown once; store it on GitHub as the repository secret
+`SPARKDIFF_TOKEN`. It reports checks for that repository and does nothing
+else.
 <!-- spark-report:setup:end -->
 
 ## Inputs
 
 | Input | Required | What it is |
 |---|---|---|
-| `token` | yes | The CI agent's token: `${{ secrets.SPARKDIFF_TOKEN }}`. |
-| `repo` | yes | The repository's name in SparkDiff. |
-| `status` | yes | `success`, `failure`, `error`, `skipped` or `pending`. |
+| `token` | yes | The repository's reporting key: `${{ secrets.SPARKDIFF_TOKEN }}`. |
+| `name` | unless `announce` is given | The check's name, as SparkDiff shows it, at most 100 bytes. |
+| `status` | unless `announce` is given | `running`, `success`, `failure`, `error`, `skipped` or `pending`. |
 | `summary` | no | One line saying what ran and what it said. |
 | `url` | no | A link to the run. Defaults to this workflow run's page. |
-| `sha` | no | The commit the result is for. Defaults to the commit this run is on. |
+| `commit` | no | The commit the check ran on. Defaults to the commit this run is on. |
+| `done` | no | With `total`, while the status is `running`: how many are done. |
+| `total` | no | With `done`, while the status is `running`: how many there are. |
+| `percent` | no | While the status is `running`, in place of `done` and `total`: 0 to 100. |
+| `announce` | no | The checks that will report on this commit, one name per line, at most 50. Given alone, with the token. |
