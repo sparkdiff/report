@@ -35,14 +35,16 @@ jobs:
         with:
           token: ${{ secrets.SPARKDIFF_TOKEN }}
           name: unit tests
-          status: ${{ needs.test.result == 'success' && 'success' || needs.test.result == 'failure' && 'failure' || 'skipped' }}
+          status: ${{ needs.test.result == 'success' && 'success' || needs.test.result == 'failure' && 'failure' || 'error' }}
           summary: go test ./...
 ```
 <!-- spark-report:example:end -->
 
 The report runs in a job of its own that checks out nothing, so the job
 holding the key never runs your repository's code. A test job that was
-cancelled or skipped is reported as `skipped`.
+cancelled, timed out or never ran is reported as `error`. Send `skipped`
+only when your pipeline decided the check had nothing to run for this
+commit: a repository can let a skipped check pass.
 
 ## Before a check finishes
 
