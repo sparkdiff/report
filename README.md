@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Report unit tests to SparkDiff
-        uses: sparkdiff/report@v0.2.0
+        uses: sparkdiff/report@v0.3.0
         with:
           token: ${{ secrets.SPARKDIFF_TOKEN }}
           name: unit tests
@@ -41,10 +41,10 @@ jobs:
 <!-- spark-report:example:end -->
 
 The report runs in a job of its own that checks out nothing, so the job
-holding the key never runs your repository's code. A test job that was
-cancelled, timed out or never ran is reported as `error`. Send `skipped`
-only when your pipeline decided the check had nothing to run for this
-commit: a repository can let a skipped check pass.
+holding the reporting token never runs your repository's code. A test job
+that was cancelled, timed out or never ran is reported as `error`. Send
+`skipped` only when your pipeline decided the check had nothing to run for
+this commit: a repository can let a skipped check pass.
 
 ## Before a check finishes
 
@@ -57,13 +57,13 @@ one of them as running; the report job above then says how it ended:
   started:
     runs-on: ubuntu-latest
     steps:
-      - uses: sparkdiff/report@v0.2.0
+      - uses: sparkdiff/report@v0.3.0
         with:
           token: ${{ secrets.SPARKDIFF_TOKEN }}
           announce: |
             unit tests
             lint
-      - uses: sparkdiff/report@v0.2.0
+      - uses: sparkdiff/report@v0.3.0
         with:
           token: ${{ secrets.SPARKDIFF_TOKEN }}
           name: unit tests
@@ -78,21 +78,52 @@ that SparkDiff did not record never fails the job, an empty secret
 included, unless the step itself is written wrong (an input that is not a
 number, or inputs that do not go together).
 
-## The reporting key
+## The reporting token
 
 <!-- spark-report:setup:begin -->
 The workflow reads one secret, `SPARKDIFF_TOKEN`: the repository's
-reporting key. The key is made in the repository's settings in SparkDiff
-and shown once; store it on GitHub as the repository secret
+reporting token. The token is made in the repository's settings in
+SparkDiff and shown once; store it on GitHub as the repository secret
 `SPARKDIFF_TOKEN`. It reports checks for that repository and does nothing
 else.
 <!-- spark-report:setup:end -->
+
+## The progress token
+
+The repository's settings in SparkDiff also make a progress token, beside
+the reporting token, and show it once. It can say a check is running and
+how far along it is, and it can never report a result, so it is the one
+to give the job that runs your tests. Store it as a second secret, here
+`SPARKDIFF_PROGRESS_TOKEN`, and pass it as `token`. This test job sends
+`done` of `total` between its two parts:
+
+<!-- spark-report:progress-token:begin -->
+```yaml
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: go test ./store/...
+      - uses: sparkdiff/report@v0.3.0
+        with:
+          token: ${{ secrets.SPARKDIFF_PROGRESS_TOKEN }}
+          name: unit tests
+          status: running
+          done: 1
+          total: 2
+      - run: go test ./api/...
+```
+<!-- spark-report:progress-token:end -->
+
+The progress shows on a check from when the reporting token announces it
+or reports it running, as the `started` job does, until the reporting
+token reports how it ended.
 
 ## Inputs
 
 | Input | Required | What it is |
 |---|---|---|
-| `token` | yes | The repository's reporting key: `${{ secrets.SPARKDIFF_TOKEN }}`. |
+| `token` | yes | The repository's reporting token, `${{ secrets.SPARKDIFF_TOKEN }}`, or in the job that runs your tests its progress token. |
 | `name` | unless `announce` is given | The check's name, as SparkDiff shows it, at most 100 bytes. |
 | `status` | unless `announce` is given | `running`, `success`, `failure`, `error`, `skipped` or `pending`. |
 | `summary` | no | One line saying what ran and what it said. |

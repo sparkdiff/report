@@ -8,7 +8,7 @@ branding:
   color: green
 inputs:
   token:
-    description: The repository's reporting key, from the secret SPARKDIFF_TOKEN.
+    description: The repository's reporting token, from the secret SPARKDIFF_TOKEN, or its progress token in the job that runs the tests.
     required: true
   name:
     description: The check's name, as SparkDiff shows it. Required unless announce is given.
@@ -47,7 +47,7 @@ inputs:
     required: false
     default: ""
   repo:
-    description: Accepted from 0.1 workflows; a reporting key is one repository's.
+    description: Accepted from 0.1 workflows; a reporting token is one repository's.
     required: false
     default: ""
   sha:
@@ -56,7 +56,7 @@ inputs:
     default: ""
 runs:
   using: docker
-  image: docker://sparkdiff/report@sha256:646b3ee829455aa62930567035863a1d38160fddb85b3157673ff101f8b1be13
+  image: docker://sparkdiff/report@sha256:076d143806ff27a4edee6505866f538e7fd41dcdd4e6238f688beda1390321da
   env:
     SPARKDIFF_TOKEN: ${{ inputs.token }}
   args:
