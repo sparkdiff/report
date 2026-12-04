@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Report unit tests to SparkDiff
-        uses: sparkdiff/report@v0.3.0
+        uses: sparkdiff/report@v0.3.1
         with:
           token: ${{ secrets.SPARKDIFF_TOKEN }}
           name: unit tests
@@ -57,13 +57,13 @@ one of them as running; the report job above then says how it ended:
   started:
     runs-on: ubuntu-latest
     steps:
-      - uses: sparkdiff/report@v0.3.0
+      - uses: sparkdiff/report@v0.3.1
         with:
           token: ${{ secrets.SPARKDIFF_TOKEN }}
           announce: |
             unit tests
             lint
-      - uses: sparkdiff/report@v0.3.0
+      - uses: sparkdiff/report@v0.3.1
         with:
           token: ${{ secrets.SPARKDIFF_TOKEN }}
           name: unit tests
@@ -104,7 +104,7 @@ to give the job that runs your tests. Store it as a second secret, here
     steps:
       - uses: actions/checkout@v4
       - run: go test ./store/...
-      - uses: sparkdiff/report@v0.3.0
+      - uses: sparkdiff/report@v0.3.1
         with:
           token: ${{ secrets.SPARKDIFF_PROGRESS_TOKEN }}
           name: unit tests
@@ -118,6 +118,10 @@ to give the job that runs your tests. Store it as a second secret, here
 The progress shows on a check from when the reporting token announces it
 or reports it running, as the `started` job does, until the reporting
 token reports how it ended.
+
+The step's log says `unit tests: running, 1 of 2 (progress recorded)` when
+SparkDiff recorded the report, and `not recorded:` with the reason when it
+did not.
 
 ## Inputs
 
