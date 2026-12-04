@@ -56,7 +56,7 @@ inputs:
     default: ""
 runs:
   using: docker
-  image: docker://sparkdiff/report@sha256:37ca88103da7f7e61a384c237de676e778ae3cbcc1a58c8df4a54e60735de198
+  image: docker://sparkdiff/report@sha256:e418d96d5ca1743bb43e7f0885da92d31c500a77bf69c989d8dbb0df328095e5
   env:
     SPARKDIFF_TOKEN: ${{ inputs.token }}
   args:

@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Report unit tests to SparkDiff
-        uses: sparkdiff/report@v0.3.1
+        uses: sparkdiff/report@v0.4.0
         with:
           token: ${{ secrets.SPARKDIFF_TOKEN }}
           name: unit tests
@@ -57,13 +57,13 @@ one of them as running; the report job above then says how it ended:
   started:
     runs-on: ubuntu-latest
     steps:
-      - uses: sparkdiff/report@v0.3.1
+      - uses: sparkdiff/report@v0.4.0
         with:
           token: ${{ secrets.SPARKDIFF_TOKEN }}
           announce: |
             unit tests
             lint
-      - uses: sparkdiff/report@v0.3.1
+      - uses: sparkdiff/report@v0.4.0
         with:
           token: ${{ secrets.SPARKDIFF_TOKEN }}
           name: unit tests
@@ -104,7 +104,7 @@ to give the job that runs your tests. Store it as a second secret, here
     steps:
       - uses: actions/checkout@v4
       - run: go test ./store/...
-      - uses: sparkdiff/report@v0.3.1
+      - uses: sparkdiff/report@v0.4.0
         with:
           token: ${{ secrets.SPARKDIFF_PROGRESS_TOKEN }}
           name: unit tests
@@ -122,6 +122,55 @@ token reports how it ended.
 The step's log says `unit tests: running, 1 of 2 (progress recorded)` when
 SparkDiff recorded the report, and `not recorded:` with the reason when it
 did not.
+
+## Land signals
+
+After a Spark lands, a deploy can say what happened to the landed commit:
+that a run started, how each of its steps went, and how the run ended. The
+run shows on every Spark landed after the last earlier commit where a run
+of the same name succeeded, up to and including the run's own commit. With
+no such commit, it shows on the last Spark landed at or before its own. It
+is reported with the same
+reporting token, by the program in the image, `spark-report`. A deploy
+script's three calls:
+
+<!-- spark-report:land-signals:begin -->
+```sh
+spark-report --run "Deploy web" --start
+spark-report --run "Deploy web" --step rollout --place 1 --state succeeded \
+  --text "Running on 30 of 30 hosts" --measure 30 --of 30 --unit hosts
+spark-report --run "Deploy web" --end succeeded
+```
+<!-- spark-report:land-signals:end -->
+
+The commit is the one the pipeline runs on, as for a check. It is on the
+first-parent history of a branch Sparks land on (a merge commit is on it,
+the commits the merge brought in are not), at most 10,000 commits after the
+landing before it, if there is one, and at most 20,000 commits before the
+next landing or the branch's tip. A run is named by `--run` and by the pipeline's own run
+id with its retry count (`GITHUB_RUN_ID` with `GITHUB_RUN_ATTEMPT`,
+`CI_PIPELINE_ID` with `CI_JOB_RETRY_COUNT`, `BUILDKITE_BUILD_ID` with
+`BUILDKITE_RETRY_COUNT`, or `CIRCLE_WORKFLOW_ID`), so a call made again
+reaches the same run and a retry starts a new one. `--run-key` names a run
+where none of those is set, or where the pipeline's id does not change on a
+retry. On GitHub, re-running one job gives the whole workflow run a new
+attempt, so a run whose start and end are in different jobs keeps one key
+only when it is named by the run id alone:
+
+```sh
+spark-report --run "Deploy web" --run-key "$GITHUB_RUN_ID" --start
+```
+
+A step has a place, 1 to 50, and a state: `queued`, `running`, `failed`,
+`succeeded` or `skipped`. A step that ended stays as it ended. `--text` is
+one line, `--url` a link, and `--measure` a number with its `--unit`, with
+`--of` for a share of a whole or `--budget` for a timing held to a budget.
+`--end` is `succeeded` or `failed`, and a run that ended takes no further
+report. A run's report that SparkDiff did not record never fails the job:
+it prints one line saying so and why, and the step exits 0. Only a call
+written wrong exits 2: a flag the program does not have, a value its flag
+cannot read, such as a place that is not a number, a word that belongs to
+no flag, or flags that do not go together. Version 0.4.0 is the first with these flags.
 
 ## Inputs
 
